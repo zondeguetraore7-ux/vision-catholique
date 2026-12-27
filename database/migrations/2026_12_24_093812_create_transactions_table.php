@@ -6,24 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * @return void
-     */
     public function up()
     {
         Schema::create('transactions', function (Blueprint $table) {
             $table->id();
+            $table->date('date');
+            $table->enum('type', ['recette', 'depense']);
+            $table->string('category');
+            $table->string('description');
+            $table->decimal('amount', 15, 2);
+            $table->foreignId('account_id')->constrained()->onDelete('restrict');
+            $table->foreignId('created_by')->constrained('users')->onDelete('restrict');
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     *
-     * @return void
-     */
     public function down()
     {
         Schema::dropIfExists('transactions');
