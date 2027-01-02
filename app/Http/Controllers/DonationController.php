@@ -172,15 +172,13 @@ class DonationController extends Controller
 }
     public function exportExcel()
 {
-    $content = \Maatwebsite\Excel\Facades\Excel::raw(
+    ob_clean();
+    ob_end_flush();
+
+    return \Maatwebsite\Excel\Facades\Excel::download(
         new \App\Exports\DonationsExport,
-        \Maatwebsite\Excel\Excel::XLSX
+        'dons_' . date('Y-m-d') . '.xlsx'
     );
-    
-    return response($content, 200)
-        ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        ->header('Content-Disposition', 'attachment; filename="dons_' . date('Y-m-d') . '.xlsx"')
-        ->header('Cache-Control', 'no-cache');
 }
 
 }
