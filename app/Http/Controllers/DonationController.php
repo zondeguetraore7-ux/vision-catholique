@@ -160,17 +160,27 @@ class DonationController extends Controller
      * Génération du reçu PDF
      */
     public function receipt(Donation $donation)
-    {
-        $donation->load('account');
-
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('donations.receipt', compact('donation'));
-
-        return $pdf->download('recu_' . $donation->id . '_' . $donation->date . '.pdf');
+{
+    $donation->load('account');
+    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('donations.receipt', compact('donation'));
+    $content = $pdf->output();
     
-        }
-        public function exportExcel()
-        {
-            return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\DonationsExport, 'dons_' . date('Y-m-d') . '.xlsx');
-        }
+    return response($content, 200)
+        ->header('Content-Type', 'application/pdf')
+        ->header('Content-Disposition', 'attachment; filename="recu_' . $donation->id . '.pdf"')
+        ->header('Cache-Control', 'no-cache');
+}
+    public function exportExcel()
+{
+    $content = \Maatwebsite\Excel\Facades\Excel::raw(
+        new \App\Exports\DonationsExport,
+        \Maatwebsite\Excel\Excel::XLSX
+    );
+    
+    return response($content, 200)
+        ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        ->header('Content-Disposition', 'attachment; filename="dons_' . date('Y-m-d') . '.xlsx"')
+        ->header('Cache-Control', 'no-cache');
+}
 
 }

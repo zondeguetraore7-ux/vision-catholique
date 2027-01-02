@@ -107,6 +107,12 @@ class TransactionController extends Controller
     }
     public function exportExcel()
 {
-    return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\TransactionsExport, 'transactions_' . date('Y-m-d') . '.xlsx');
+    ob_clean();
+    ob_end_flush();
+    
+    return \Maatwebsite\Excel\Facades\Excel::download(
+        new \App\Exports\DonationsExport,
+        'dons_' . date('Y-m-d') . '.xlsx'
+    );
 }
 }
