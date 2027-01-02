@@ -28,12 +28,18 @@ class ReportController extends Controller
         $year = $start->year;
         $monthly = $this->getMonthlyEvolution($year);
 
+        // Solde de l'année précédente
+        $previousYear = $year - 1;
+        $previousYearData = $this->getYearTotals($previousYear);
+
         return view('reports.index', array_merge($data, [
             'startDate' => $startDate,
             'endDate' => $endDate,
             'previous' => $previous,
             'monthly' => $monthly,
             'year' => $year,
+            'previousYear' => $previousYear,
+            'previousYearData' => $previousYearData,
         ]));
     }
 
@@ -41,9 +47,14 @@ class ReportController extends Controller
     {
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
         $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
+
         $data = $this->getReportData($startDate, $endDate);
         $data['startDate'] = $startDate;
         $data['endDate'] = $endDate;
+
+        $year = Carbon::parse($startDate)->year;
+        $data['previousYear'] = $year - 1;
+        $data['previousYearData'] = $this->getYearTotals($year - 1);
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('reports.pdf', $data);
         return $pdf->download('rapport_financier_' . $startDate . '_au_' . $endDate . '.pdf');
@@ -72,7 +83,7 @@ class ReportController extends Controller
             ->whereBetween('date', [$startDate, $endDate])->sum('amount');
 
         $totalIncomes = $totalDonations + $totalOtherIncomes;
-        $result = $totalIncomes - $totalExpenses;
+        $solde = $totalIncomes - $totalExpenses;
 
         $donationsByType = Donation::whereBetween('date', [$startDate, $endDate])
             ->selectRaw('type, SUM(amount) as total, COUNT(*) as count')
@@ -93,7 +104,6 @@ class ReportController extends Controller
             ->groupBy('account_id')
             ->get();
 
-        // Statistique anonyme et respectueuse
         $anonymousDonations = Donation::whereBetween('date', [$startDate, $endDate])
             ->where(function ($q) {
                 $q->whereNull('donor_name')->orWhere('donor_name', '');
@@ -105,7 +115,7 @@ class ReportController extends Controller
 
         return compact(
             'totalDonations', 'donationsCount',
-            'totalExpenses', 'totalOtherIncomes', 'totalIncomes', 'result',
+            'totalExpenses', 'totalOtherIncomes', 'totalIncomes', 'solde',
             'donationsByType', 'expensesByCategory',
             'donationsByAccount',
             'anonymousDonations', 'namedDonations',
@@ -125,15 +135,38 @@ class ReportController extends Controller
                 ->whereBetween('date', [$start->toDateString(), $end->toDateString()])->sum('amount');
             $expenses = Transaction::where('type', 'depense')
                 ->whereBetween('date', [$start->toDateString(), $end->toDateString()])->sum('amount');
+            $incomes = $donations + $otherIncomes;
 
             $months[] = [
                 'month' => $start->translatedFormat('M Y'),
                 'donations' => $donations,
-                'incomes' => $donations + $otherIncomes,
+                'other_incomes' => $otherIncomes,
+                'incomes' => $incomes,
                 'expenses' => $expenses,
-                'result' => ($donations + $otherIncomes) - $expenses,
+                'solde' => $incomes - $expenses,
             ];
         }
         return $months;
+    }
+
+    private function getYearTotals($year)
+    {
+        $start = Carbon::create($year, 1, 1)->startOfYear()->toDateString();
+        $end = Carbon::create($year, 12, 31)->endOfYear()->toDateString();
+
+        $donations = Donation::whereBetween('date', [$start, $end])->sum('amount');
+        $otherIncomes = Transaction::where('type', 'recette')
+            ->whereBetween('date', [$start, $end])->sum('amount');
+        $expenses = Transaction::where('type', 'depense')
+            ->whereBetween('date', [$start, $end])->sum('amount');
+        $incomes = $donations + $otherIncomes;
+
+        return [
+            'donations' => $donations,
+            'other_incomes' => $otherIncomes,
+            'incomes' => $incomes,
+            'expenses' => $expenses,
+            'solde' => $incomes - $expenses,
+        ];
     }
 }

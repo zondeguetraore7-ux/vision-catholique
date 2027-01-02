@@ -60,9 +60,9 @@
         </div></div>
     </div>
     <div class="col-md-4 col-lg-2 mb-3">
-        <div class="card text-white {{ $result >= 0 ? 'bg-info' : 'bg-warning' }} h-100"><div class="card-body text-center">
-            <h6>Résultat période</h6>
-            <h5 class="fw-bold">{{ number_format($result, 0, ',', ' ') }} F</h5>
+        <div class="card text-white {{ $solde >= 0 ? 'bg-info' : 'bg-warning' }} h-100"><div class="card-body text-center">
+            <h6>Solde période</h6>
+            <h5 class="fw-bold">{{ number_format($solde, 0, ',', ' ') }} F</h5>
         </div></div>
     </div>
     <div class="col-md-4 col-lg-2 mb-3">
@@ -88,7 +88,7 @@
                         ['Autres recettes', $previous['totalOtherIncomes'], $totalOtherIncomes],
                         ['Total entrées', $previous['totalIncomes'], $totalIncomes],
                         ['Dépenses', $previous['totalExpenses'], $totalExpenses],
-                        ['Résultat', $previous['result'], $result],
+                        ['Solde', $previous['solde'], $solde],
                     ];
                 @endphp
                 @foreach($compare as [$label, $prev, $curr])
@@ -180,19 +180,54 @@
     <div class="card-header bg-white fw-bold">Évolution mensuelle {{ $year }}</div>
     <div class="table-responsive">
         <table class="table mb-0">
-            <thead class="table-light"><tr><th>Mois</th><th class="text-end">Dons</th><th class="text-end">Entrées</th><th class="text-end">Dépenses</th><th class="text-end">Résultat</th></tr></thead>
+            <thead class="table-light">
+                <tr>
+                    <th>Mois</th>
+                    <th class="text-end">Dons</th>
+                    <th class="text-end">Autres recettes</th>
+                    <th class="text-end">Entrées</th>
+                    <th class="text-end">Dépenses</th>
+                    <th class="text-end">Solde</th>
+                </tr>
+            </thead>
             <tbody>
             @foreach($monthly as $m)
                 <tr>
                     <td class="text-capitalize">{{ $m['month'] }}</td>
                     <td class="text-end">{{ number_format($m['donations'], 0, ',', ' ') }} F</td>
+                    <td class="text-end">{{ number_format($m['other_incomes'], 0, ',', ' ') }} F</td>
                     <td class="text-end">{{ number_format($m['incomes'], 0, ',', ' ') }} F</td>
                     <td class="text-end">{{ number_format($m['expenses'], 0, ',', ' ') }} F</td>
-                    <td class="text-end fw-bold {{ $m['result'] >= 0 ? 'text-success' : 'text-danger' }}">{{ number_format($m['result'], 0, ',', ' ') }} F</td>
+                    <td class="text-end fw-bold {{ $m['solde'] >= 0 ? 'text-success' : 'text-danger' }}">{{ number_format($m['solde'], 0, ',', ' ') }} F</td>
                 </tr>
             @endforeach
             </tbody>
         </table>
+    </div>
+</div>
+
+{{-- Solde de l'année précédente --}}
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">Solde de l'année précédente ({{ $previousYear }})</div>
+    <div class="card-body">
+        <div class="row text-center">
+            <div class="col-md-3 mb-2">
+                <h6 class="text-muted">Dons {{ $previousYear }}</h6>
+                <h5 class="fw-bold text-primary">{{ number_format($previousYearData['donations'], 0, ',', ' ') }} F</h5>
+            </div>
+            <div class="col-md-3 mb-2">
+                <h6 class="text-muted">Autres recettes {{ $previousYear }}</h6>
+                <h5 class="fw-bold text-success">{{ number_format($previousYearData['other_incomes'], 0, ',', ' ') }} F</h5>
+            </div>
+            <div class="col-md-3 mb-2">
+                <h6 class="text-muted">Dépenses {{ $previousYear }}</h6>
+                <h5 class="fw-bold text-danger">{{ number_format($previousYearData['expenses'], 0, ',', ' ') }} F</h5>
+            </div>
+            <div class="col-md-3 mb-2">
+                <h6 class="text-muted">Solde {{ $previousYear }}</h6>
+                <h5 class="fw-bold {{ $previousYearData['solde'] >= 0 ? 'text-info' : 'text-warning' }}">{{ number_format($previousYearData['solde'], 0, ',', ' ') }} F</h5>
+            </div>
+        </div>
     </div>
 </div>
 @endsection

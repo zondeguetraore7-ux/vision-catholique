@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use Carbon\Carbon;
 
 class ReportExport implements FromArray, WithStyles
 {
@@ -27,6 +28,7 @@ class ReportExport implements FromArray, WithStyles
         $totalExpenses = Transaction::where('type', 'depense')
             ->whereBetween('date', [$this->startDate, $this->endDate])->sum('amount');
         $totalIncomes = $totalDonations + $totalOtherIncomes;
+        $solde = $totalIncomes - $totalExpenses;
 
         $donationsCount = Donation::whereBetween('date', [$this->startDate, $this->endDate])->count();
         $anonymousCount = Donation::whereBetween('date', [$this->startDate, $this->endDate])
@@ -42,7 +44,7 @@ class ReportExport implements FromArray, WithStyles
             ['Autres recettes', $totalOtherIncomes],
             ['Total des entrées', $totalIncomes],
             ['Total des dépenses', $totalExpenses],
-            ['Résultat de la période', $totalIncomes - $totalExpenses],
+            ['Solde de la période', $solde],
             [],
             ['DONS PAR TYPE'],
             ['Type', 'Nombre', 'Montant'],
@@ -71,6 +73,23 @@ class ReportExport implements FromArray, WithStyles
         $rows[] = ['RÉPARTITION DES DONS (anonyme)'];
         $rows[] = ['Dons nominatifs', $namedCount];
         $rows[] = ['Dons anonymes', $anonymousCount];
+
+        // Solde année précédente
+        $year = Carbon::parse($this->startDate)->year;
+        $prevYear = $year - 1;
+        $start = Carbon::create($prevYear, 1, 1)->startOfYear()->toDateString();
+        $end = Carbon::create($prevYear, 12, 31)->endOfYear()->toDateString();
+        $prevDonations = Donation::whereBetween('date', [$start, $end])->sum('amount');
+        $prevOther = Transaction::where('type', 'recette')->whereBetween('date', [$start, $end])->sum('amount');
+        $prevExpenses = Transaction::where('type', 'depense')->whereBetween('date', [$start, $end])->sum('amount');
+        $prevSolde = ($prevDonations + $prevOther) - $prevExpenses;
+
+        $rows[] = [];
+        $rows[] = ['SOLDE DE L\'ANNÉE PRÉCÉDENTE (' . $prevYear . ')'];
+        $rows[] = ['Dons', $prevDonations];
+        $rows[] = ['Autres recettes', $prevOther];
+        $rows[] = ['Dépenses', $prevExpenses];
+        $rows[] = ['Solde', $prevSolde];
 
         return $rows;
     }

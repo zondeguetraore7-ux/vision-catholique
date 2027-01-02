@@ -32,7 +32,7 @@
     <tr><td>Autres recettes</td><td class="text-end">{{ number_format($totalOtherIncomes, 0, ',', ' ') }} F</td></tr>
     <tr><td>Total des entrées</td><td class="text-end">{{ number_format($totalIncomes, 0, ',', ' ') }} F</td></tr>
     <tr><td>Total des dépenses</td><td class="text-end">{{ number_format($totalExpenses, 0, ',', ' ') }} F</td></tr>
-    <tr><td>Résultat de la période</td><td class="text-end {{ $result >= 0 ? 'positive' : 'negative' }}">{{ number_format($result, 0, ',', ' ') }} F</td></tr>
+    <tr><td>Solde de la période</td><td class="text-end {{ $solde >= 0 ? 'positive' : 'negative' }}">{{ number_format($solde, 0, ',', ' ') }} F</td></tr>
     <tr><td>Solde global actuel</td><td class="text-end">{{ number_format($globalBalance, 0, ',', ' ') }} F</td></tr>
 </table>
 
@@ -75,6 +75,16 @@
     <tr><td>Dons nominatifs</td><td class="text-end">{{ $namedDonations }}</td></tr>
     <tr><td>Dons anonymes</td><td class="text-end">{{ $anonymousDonations }}</td></tr>
 </table>
+
+@if(isset($previousYearData))
+<h3>Solde de l'année précédente ({{ $previousYear }})</h3>
+<table>
+    <tr><td>Dons {{ $previousYear }}</td><td class="text-end">{{ number_format($previousYearData['donations'], 0, ',', ' ') }} F</td></tr>
+    <tr><td>Autres recettes {{ $previousYear }}</td><td class="text-end">{{ number_format($previousYearData['other_incomes'], 0, ',', ' ') }} F</td></tr>
+    <tr><td>Dépenses {{ $previousYear }}</td><td class="text-end">{{ number_format($previousYearData['expenses'], 0, ',', ' ') }} F</td></tr>
+    <tr><td><strong>Solde {{ $previousYear }}</strong></td><td class="text-end {{ $previousYearData['solde'] >= 0 ? 'positive' : 'negative' }}"><strong>{{ number_format($previousYearData['solde'], 0, ',', ' ') }} F</strong></td></tr>
+</table>
+@endif
 
 <p style="text-align: right; margin-top: 20px; font-style: italic; color: #777; font-size: 10px;">
     Généré par Vision_Catholique le {{ now()->format('d/m/Y à H:i') }}
