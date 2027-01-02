@@ -6,7 +6,9 @@
     @if(in_array(Auth::user()->role, ['econome', 'tresorier']))
         <a href="{{ route('donations.create') }}" class="btn btn-primary">+ Nouveau don</a>
     @endif
-<a href="{{ route('donations.export.excel') }}" class="btn btn-success">📊 Exporter Excel</a>    
+<a href="{{ route('donations.export.excel') }}" target="_blank" class="btn btn-success">
+    📊 Exporter Excel
+</a>    
 </div>
 
 @if(session('success'))

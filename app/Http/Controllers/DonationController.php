@@ -161,14 +161,12 @@ class DonationController extends Controller
      */
     public function receipt(Donation $donation)
 {
+    ob_clean();
+    ob_end_flush();
+    
     $donation->load('account');
     $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('donations.receipt', compact('donation'));
-    $content = $pdf->output();
-    
-    return response($content, 200)
-        ->header('Content-Type', 'application/pdf')
-        ->header('Content-Disposition', 'attachment; filename="recu_' . $donation->id . '.pdf"')
-        ->header('Cache-Control', 'no-cache');
+    return $pdf->download('recu_' . $donation->id . '_' . $donation->date . '.pdf');
 }
     public function exportExcel()
 {
