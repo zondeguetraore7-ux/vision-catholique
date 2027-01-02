@@ -8,6 +8,8 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\InvoiceController;
 
 Auth::routes();
 
@@ -16,12 +18,22 @@ Route::middleware('auth')->group(function () {
     // Tableau de bord : tous les rôles
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Dons
+    // ------------------------------------------------------------
+    // DONS
+    // ------------------------------------------------------------
     Route::get('donations', [DonationController::class, 'index'])->name('donations.index');
+
+    // Routes statiques AVANT les routes dynamiques {donation}
+    Route::get('donations/summary', [DonationController::class, 'summary'])->name('donations.summary');
+    Route::get('donations/export/excel', [DonationController::class, 'exportExcel'])->name('donations.export.excel');
+
+    // Création / enregistrement
     Route::get('donations/create', [DonationController::class, 'create'])
         ->middleware('role:econome,tresorier')->name('donations.create');
     Route::post('donations', [DonationController::class, 'store'])
         ->middleware('role:econome,tresorier')->name('donations.store');
+
+    // Routes dynamiques
     Route::get('donations/{donation}/edit', [DonationController::class, 'edit'])
         ->middleware('role:econome,tresorier')->name('donations.edit');
     Route::put('donations/{donation}', [DonationController::class, 'update'])
@@ -31,7 +43,9 @@ Route::middleware('auth')->group(function () {
     Route::get('donations/{donation}/receipt', [DonationController::class, 'receipt'])
         ->name('donations.receipt');
 
-        // Comptes
+    // ------------------------------------------------------------
+    // COMPTES
+    // ------------------------------------------------------------
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
     Route::get('accounts/create', [AccountController::class, 'create'])
         ->middleware('role:econome')->name('accounts.create');
@@ -44,8 +58,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('accounts/{account}', [AccountController::class, 'destroy'])
         ->middleware('role:econome')->name('accounts.destroy');
 
-    // Transactions
+    // ------------------------------------------------------------
+    // TRANSACTIONS
+    // ------------------------------------------------------------
     Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('transactions/export/excel', [TransactionController::class, 'exportExcel'])->name('transactions.export.excel');
     Route::get('transactions/create', [TransactionController::class, 'create'])
         ->middleware('role:econome,tresorier')->name('transactions.create');
     Route::post('transactions', [TransactionController::class, 'store'])
@@ -57,32 +74,39 @@ Route::middleware('auth')->group(function () {
     Route::delete('transactions/{transaction}', [TransactionController::class, 'destroy'])
         ->middleware('role:econome,tresorier')->name('transactions.destroy');
 
-    // Rapports : tous les rôles (lecture)
+    // ------------------------------------------------------------
+    // RAPPORTS
+    // ------------------------------------------------------------
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
 
-    // Audit : tous sauf trésorier
+    // ------------------------------------------------------------
+    // AUDIT
+    // ------------------------------------------------------------
     Route::get('audit', [AuditLogController::class, 'index'])
         ->middleware('role:cure,econome,auditeur')->name('audit.index');
 
-    // Fournisseurs
-Route::resource('suppliers', \App\Http\Controllers\SupplierController::class)
-    ->middleware('role:econome,tresorier');
+    // ------------------------------------------------------------
+    // FOURNISSEURS
+    // ------------------------------------------------------------
+    Route::resource('suppliers', SupplierController::class)
+        ->middleware('role:econome,tresorier');
 
-// Factures
-Route::get('invoices', [\App\Http\Controllers\InvoiceController::class, 'index'])->name('invoices.index');
-Route::get('invoices/create', [\App\Http\Controllers\InvoiceController::class, 'create'])
-    ->middleware('role:econome,tresorier')->name('invoices.create');
-Route::post('invoices', [\App\Http\Controllers\InvoiceController::class, 'store'])
-    ->middleware('role:econome,tresorier')->name('invoices.store');
-Route::get('invoices/{invoice}/edit', [\App\Http\Controllers\InvoiceController::class, 'edit'])
-    ->middleware('role:econome')->name('invoices.edit');
-Route::put('invoices/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'update'])
-    ->middleware('role:econome')->name('invoices.update');
-Route::delete('invoices/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'destroy'])
-    ->middleware('role:econome')->name('invoices.destroy');
-Route::post('invoices/{invoice}/pay', [\App\Http\Controllers\InvoiceController::class, 'pay'])
-    ->middleware('role:econome')->name('invoices.pay');    
-Route::get('donations/export/excel', [\App\Http\Controllers\DonationController::class, 'exportExcel'])->name('donations.export.excel');
-Route::get('transactions/export/excel', [\App\Http\Controllers\TransactionController::class, 'exportExcel'])->name('transactions.export.excel');
-        });
+    // ------------------------------------------------------------
+    // FACTURES
+    // ------------------------------------------------------------
+    Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('invoices/create', [InvoiceController::class, 'create'])
+        ->middleware('role:econome,tresorier')->name('invoices.create');
+    Route::post('invoices', [InvoiceController::class, 'store'])
+        ->middleware('role:econome,tresorier')->name('invoices.store');
+    Route::get('invoices/{invoice}/edit', [InvoiceController::class, 'edit'])
+        ->middleware('role:econome')->name('invoices.edit');
+    Route::put('invoices/{invoice}', [InvoiceController::class, 'update'])
+        ->middleware('role:econome')->name('invoices.update');
+    Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])
+        ->middleware('role:econome')->name('invoices.destroy');
+    Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'pay'])
+        ->middleware('role:econome')->name('invoices.pay');
+
+});
