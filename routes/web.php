@@ -10,6 +10,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\BilanController;
 
 Auth::routes();
 
@@ -75,6 +76,11 @@ Route::middleware('auth')->group(function () {
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
     Route::get('reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
+    // ------------------------------------------------------------
+    // BILAN
+    // ------------------------------------------------------------
+    Route::get('bilan', [BilanController::class, 'index'])->name('bilan.index');
+    Route::get('bilan/export-pdf', [BilanController::class, 'exportPdf'])->name('bilan.export.pdf');
 
     // ------------------------------------------------------------
     // AUDIT

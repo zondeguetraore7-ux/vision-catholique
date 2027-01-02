@@ -24,6 +24,7 @@
                     <li class="nav-item"><a class="nav-link" href="{{ route('accounts.index') }}">Comptes</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('transactions.index') }}">Transactions</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('reports.index') }}">Rapports</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('bilan.index') }}">Bilan</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('suppliers.index') }}">Fournisseurs</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('invoices.index') }}">Factures</a></li>
                     @if(in_array(Auth::user()->role, ['cure', 'econome', 'auditeur']))
