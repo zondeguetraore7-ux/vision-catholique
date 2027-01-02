@@ -6,9 +6,9 @@
     @if(in_array(Auth::user()->role, ['econome', 'tresorier']))
         <a href="{{ route('donations.create') }}" class="btn btn-primary">+ Nouveau don</a>
     @endif
-<a href="{{ route('donations.export.excel') }}" target="_blank" class="btn btn-success">
-    📊 Exporter Excel
-</a>    
+    <a href="{{ route('donations.export.excel') }}" class="btn btn-success">
+        📊 Exporter Excel
+    </a>
 </div>
 
 @if(session('success'))
@@ -37,7 +37,7 @@
                     <td>{{ $donation->donor_name ?? 'Anonyme' }}</td>
                     <td>{{ $donation->account->name }}</td>
                     <td>
-                        <a href="{{ route('donations.receipt', $donation) }}" class="btn btn-sm btn-info text-white" target="_blank">Reçu</a>
+                        <a href="{{ route('donations.receipt', $donation) }}" class="btn btn-sm btn-info text-white">Reçu</a>
 
                         @if(in_array(Auth::user()->role, ['econome', 'tresorier']))
                             <a href="{{ route('donations.edit', $donation) }}" class="btn btn-sm btn-warning">Modifier</a>
