@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
+use App\Exports\ReportExport;
 
 class ReportController extends Controller
 {
@@ -15,79 +16,124 @@ class ReportController extends Controller
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
         $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
 
-        // Total des dons sur la période
-        $totalDonations = Donation::whereBetween('date', [$startDate, $endDate])->sum('amount');
-        $donationsCount = Donation::whereBetween('date', [$startDate, $endDate])->count();
+        $data = $this->getReportData($startDate, $endDate);
 
-        // Total des dépenses sur la période
-        $totalExpenses = Transaction::where('type', 'depense')
-            ->whereBetween('date', [$startDate, $endDate])
-            ->sum('amount');
+        $start = Carbon::parse($startDate);
+        $end = Carbon::parse($endDate);
+        $days = $start->diffInDays($end) + 1;
+        $prevEnd = $start->copy()->subDay();
+        $prevStart = $prevEnd->copy()->subDays($days - 1);
+        $previous = $this->getReportData($prevStart->toDateString(), $prevEnd->toDateString());
 
-        // Total des recettes autres que dons (transaction recette)
-        $totalOtherIncomes = Transaction::where('type', 'recette')
-            ->whereBetween('date', [$startDate, $endDate])
-            ->sum('amount');
+        $year = $start->year;
+        $monthly = $this->getMonthlyEvolution($year);
 
-        // Répartition des dons par type sur la période
-        $donationsByType = Donation::whereBetween('date', [$startDate, $endDate])
-            ->selectRaw('type, SUM(amount) as total, COUNT(*) as count')
-            ->groupBy('type')
-            ->get();
-
-        // Répartition par compte
-        $donationsByAccount = Donation::with('account')
-            ->whereBetween('date', [$startDate, $endDate])
-            ->selectRaw('account_id, SUM(amount) as total')
-            ->groupBy('account_id')
-            ->get();
-
-        // Solde global actuel
-        $globalBalance = Account::sum('current_balance');
-
-        return view('reports.index', compact(
-            'startDate', 'endDate',
-            'totalDonations', 'donationsCount',
-            'totalExpenses', 'totalOtherIncomes',
-            'donationsByType', 'donationsByAccount',
-            'globalBalance'
-        ));
+        return view('reports.index', array_merge($data, [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'previous' => $previous,
+            'monthly' => $monthly,
+            'year' => $year,
+        ]));
     }
 
     public function exportPdf(Request $request)
     {
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
         $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
-
         $data = $this->getReportData($startDate, $endDate);
+        $data['startDate'] = $startDate;
+        $data['endDate'] = $endDate;
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('reports.pdf', $data);
         return $pdf->download('rapport_financier_' . $startDate . '_au_' . $endDate . '.pdf');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
+        $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new ReportExport($startDate, $endDate),
+            'rapport_financier_' . $startDate . '_au_' . $endDate . '.xlsx'
+        );
     }
 
     private function getReportData($startDate, $endDate)
     {
         $totalDonations = Donation::whereBetween('date', [$startDate, $endDate])->sum('amount');
         $donationsCount = Donation::whereBetween('date', [$startDate, $endDate])->count();
-        $totalExpenses = Transaction::where('type', 'depense')
-            ->whereBetween('date', [$startDate, $endDate])->sum('amount');
+
         $totalOtherIncomes = Transaction::where('type', 'recette')
             ->whereBetween('date', [$startDate, $endDate])->sum('amount');
+
+        $totalExpenses = Transaction::where('type', 'depense')
+            ->whereBetween('date', [$startDate, $endDate])->sum('amount');
+
+        $totalIncomes = $totalDonations + $totalOtherIncomes;
+        $result = $totalIncomes - $totalExpenses;
+
         $donationsByType = Donation::whereBetween('date', [$startDate, $endDate])
             ->selectRaw('type, SUM(amount) as total, COUNT(*) as count')
-            ->groupBy('type')->get();
+            ->groupBy('type')
+            ->orderByDesc('total')
+            ->get();
+
+        $expensesByCategory = Transaction::where('type', 'depense')
+            ->whereBetween('date', [$startDate, $endDate])
+            ->selectRaw('category, SUM(amount) as total, COUNT(*) as count')
+            ->groupBy('category')
+            ->orderByDesc('total')
+            ->get();
+
         $donationsByAccount = Donation::with('account')
             ->whereBetween('date', [$startDate, $endDate])
             ->selectRaw('account_id, SUM(amount) as total')
-            ->groupBy('account_id')->get();
+            ->groupBy('account_id')
+            ->get();
+
+        // Statistique anonyme et respectueuse
+        $anonymousDonations = Donation::whereBetween('date', [$startDate, $endDate])
+            ->where(function ($q) {
+                $q->whereNull('donor_name')->orWhere('donor_name', '');
+            })->count();
+
+        $namedDonations = $donationsCount - $anonymousDonations;
+
         $globalBalance = Account::sum('current_balance');
 
         return compact(
-            'startDate', 'endDate',
             'totalDonations', 'donationsCount',
-            'totalExpenses', 'totalOtherIncomes',
-            'donationsByType', 'donationsByAccount',
+            'totalExpenses', 'totalOtherIncomes', 'totalIncomes', 'result',
+            'donationsByType', 'expensesByCategory',
+            'donationsByAccount',
+            'anonymousDonations', 'namedDonations',
             'globalBalance'
         );
+    }
+
+    private function getMonthlyEvolution($year)
+    {
+        $months = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $start = Carbon::create($year, $m, 1)->startOfMonth();
+            $end = $start->copy()->endOfMonth();
+
+            $donations = Donation::whereBetween('date', [$start->toDateString(), $end->toDateString()])->sum('amount');
+            $otherIncomes = Transaction::where('type', 'recette')
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])->sum('amount');
+            $expenses = Transaction::where('type', 'depense')
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])->sum('amount');
+
+            $months[] = [
+                'month' => $start->translatedFormat('M Y'),
+                'donations' => $donations,
+                'incomes' => $donations + $otherIncomes,
+                'expenses' => $expenses,
+                'result' => ($donations + $otherIncomes) - $expenses,
+            ];
+        }
+        return $months;
     }
 }
