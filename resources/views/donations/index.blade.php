@@ -1,14 +1,27 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h2>Dons & Offrandes</h2>
-    @if(in_array(Auth::user()->role, ['econome', 'tresorier']))
-        <a href="{{ route('donations.create') }}" class="btn btn-primary">+ Nouveau don</a>
-    @endif
-    <a href="{{ route('donations.export.excel') }}" class="btn btn-success">
-        📊 Exporter Excel
-    </a>
+
+    <div class="d-flex gap-2 align-items-center">
+        {{-- Liste déroulante Dons & Offrandes --}}
+        <div class="dropdown">
+            <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                Dons & Offrandes
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{{ route('donations.index') }}">Nouveau don</a></li>
+                <li><a class="dropdown-item" href="{{ route('donations.summary') }}">Résumer</a></li>
+            </ul>
+        </div>
+
+        @if(in_array(Auth::user()->role, ['econome', 'tresorier']))
+            <a href="{{ route('donations.create') }}" class="btn btn-primary">+ Nouveau don</a>
+        @endif
+
+        <a href="{{ route('donations.export.excel') }}" class="btn btn-success">📊 Exporter Excel</a>
+    </div>
 </div>
 
 @if(session('success'))

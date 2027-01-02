@@ -9,11 +9,36 @@ use Illuminate\Support\Facades\Auth;
 
 class TransactionController extends Controller
 {
-    public function index()
-    {
-        $transactions = Transaction::with('account')->orderBy('date', 'desc')->paginate(15);
-        return view('transactions.index', compact('transactions'));
+    public function index(Request $request)
+{
+    $query = Transaction::with('account')->orderBy('date', 'desc')->orderBy('id', 'desc');
+
+    // Filtre par type (depense / recette)
+    if ($request->filled('type')) {
+        $query->where('type', $request->type);
     }
+
+    // Recherche texte
+    if ($request->filled('search')) {
+        $search = $request->search;
+        $query->where(function ($q) use ($search) {
+            $q->where('description', 'like', "%$search%")
+              ->orWhere('category', 'like', "%$search%");
+        });
+    }
+
+    // Filtre par date (optionnel)
+    if ($request->filled('date_from')) {
+        $query->where('date', '>=', $request->date_from);
+    }
+    if ($request->filled('date_to')) {
+        $query->where('date', '<=', $request->date_to);
+    }
+
+    $transactions = $query->paginate(15)->withQueryString();
+
+    return view('transactions.index', compact('transactions'));
+}
 
     public function create()
     {

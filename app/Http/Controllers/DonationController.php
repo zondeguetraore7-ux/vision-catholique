@@ -22,6 +22,21 @@ class DonationController extends Controller
 
         return view('donations.index', compact('donations'));
     }
+public function summary()
+{
+    $donationsByType = Donation::selectRaw('type, SUM(amount) as total, COUNT(*) as count')
+        ->groupBy('type')
+        ->get();
+
+    $recentDonations = Donation::with('account')
+        ->orderBy('date', 'desc')
+        ->orderBy('id', 'desc')
+        ->take(5)
+        ->get();
+
+    return view('donations.summary', compact('donationsByType', 'recentDonations'));
+}
+
 
     /**
      * Formulaire de création
