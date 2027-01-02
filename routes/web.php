@@ -22,18 +22,13 @@ Route::middleware('auth')->group(function () {
     // DONS
     // ------------------------------------------------------------
     Route::get('donations', [DonationController::class, 'index'])->name('donations.index');
-
-    // Routes statiques AVANT les routes dynamiques {donation}
     Route::get('donations/summary', [DonationController::class, 'summary'])->name('donations.summary');
     Route::get('donations/export/excel', [DonationController::class, 'exportExcel'])->name('donations.export.excel');
 
-    // Création / enregistrement
     Route::get('donations/create', [DonationController::class, 'create'])
         ->middleware('role:econome,tresorier')->name('donations.create');
     Route::post('donations', [DonationController::class, 'store'])
         ->middleware('role:econome,tresorier')->name('donations.store');
-
-    // Routes dynamiques
     Route::get('donations/{donation}/edit', [DonationController::class, 'edit'])
         ->middleware('role:econome,tresorier')->name('donations.edit');
     Route::put('donations/{donation}', [DonationController::class, 'update'])
@@ -79,6 +74,7 @@ Route::middleware('auth')->group(function () {
     // ------------------------------------------------------------
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
+    Route::get('reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
 
     // ------------------------------------------------------------
     // AUDIT
