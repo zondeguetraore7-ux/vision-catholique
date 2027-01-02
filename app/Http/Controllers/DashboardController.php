@@ -10,27 +10,29 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        // Total des dons
         $totalDonations = Donation::sum('amount');
-        $totalAccountsBalance = Account::sum('current_balance');
         $totalDonationsCount = Donation::count();
 
-        // Total des dépenses (transactions de type depense)
+        // Autres recettes (transactions de type recette)
+        $totalOtherIncomes = Transaction::where('type', 'recette')->sum('amount');
+
+        // Total Entrée = dons + autres recettes
+        $totalIncomes = $totalDonations + $totalOtherIncomes;
+
+        // Total dépenses
         $totalExpenses = Transaction::where('type', 'depense')->sum('amount');
 
-        // Résumé par type de don
+        // Solde global des comptes
+        $totalAccountsBalance = Account::sum('current_balance');
+
+        // Répartition des dons par type
         $donationsByType = Donation::selectRaw('type, SUM(amount) as total')
             ->groupBy('type')
             ->pluck('total', 'type');
 
-        // Dernières 5 opérations (dons)
+        // Derniers dons
         $recentDonations = Donation::with('account')
-            ->orderBy('date', 'desc')
-            ->orderBy('id', 'desc')
-            ->take(5)
-            ->get();
-
-        // Dernières 5 transactions
-        $recentTransactions = Transaction::with('account')
             ->orderBy('date', 'desc')
             ->orderBy('id', 'desc')
             ->take(5)
@@ -38,12 +40,13 @@ class DashboardController extends Controller
 
         return view('dashboard', compact(
             'totalDonations',
-            'totalAccountsBalance',
             'totalDonationsCount',
+            'totalOtherIncomes',
+            'totalIncomes',
             'totalExpenses',
+            'totalAccountsBalance',
             'donationsByType',
-            'recentDonations',
-            'recentTransactions'
+            'recentDonations'
         ));
     }
 }
